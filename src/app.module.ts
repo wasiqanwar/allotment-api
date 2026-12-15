@@ -5,6 +5,8 @@ import { LoggerModule } from "nestjs-pino";
 import { IncomingMessage, ServerResponse } from "http";
 import { validateEnv } from "./config/env";
 import { REQUEST_ID_HEADER, resolveRequestId } from "./common/request-id";
+import { DatabaseModule } from "./database/database.module";
+import { RedisModule } from "./common/redis/redis.module";
 import { HealthModule } from "./health/health.module";
 
 @Module({
@@ -31,6 +33,8 @@ import { HealthModule } from "./health/health.module";
         },
       }),
     }),
+    DatabaseModule,
+    RedisModule,
     HealthModule,
   ],
 })

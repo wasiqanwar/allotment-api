@@ -1,5 +1,5 @@
 import { plainToInstance } from "class-transformer";
-import { IsIn, IsInt, IsOptional, Max, Min, validateSync } from "class-validator";
+import { IsIn, IsInt, IsOptional, Matches, Max, Min, validateSync } from "class-validator";
 
 export class EnvironmentVariables {
   @IsInt()
@@ -15,6 +15,18 @@ export class EnvironmentVariables {
   @IsIn(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
   @IsOptional()
   LOG_LEVEL: string = "info";
+
+  @Matches(/^postgres(ql)?:\/\/.+/, {
+    message: "DATABASE_URL must start with postgres:// or postgresql://",
+  })
+  @IsOptional()
+  DATABASE_URL: string = "postgres://allotment:allotment@localhost:5432/allotment";
+
+  @Matches(/^rediss?:\/\/.+/, {
+    message: "REDIS_URL must start with redis:// or rediss://",
+  })
+  @IsOptional()
+  REDIS_URL: string = "redis://localhost:6379";
 }
 
 export function validateEnv(
