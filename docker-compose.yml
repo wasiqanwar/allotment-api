@@ -29,6 +29,11 @@ services:
 
   api:
     build: .
+    # Apply migrations, then start the API.
+    command:
+      - sh
+      - -c
+      - node_modules/.bin/typeorm migration:run -d dist/database/data-source.js && node dist/main.js
     environment:
       PORT: "3000"
       NODE_ENV: production
