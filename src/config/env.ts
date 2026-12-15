@@ -27,6 +27,13 @@ export class EnvironmentVariables {
   })
   @IsOptional()
   REDIS_URL: string = "redis://localhost:6379";
+
+  // Longest date range a single availability or hold request may cover.
+  @IsInt()
+  @Min(1)
+  @Max(366)
+  @IsOptional()
+  MAX_RANGE_DAYS: number = 30;
 }
 
 export function validateEnv(
