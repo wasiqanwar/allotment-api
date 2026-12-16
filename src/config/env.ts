@@ -34,6 +34,20 @@ export class EnvironmentVariables {
   @Max(366)
   @IsOptional()
   MAX_RANGE_DAYS: number = 30;
+
+  // How long a hold keeps its capacity before it expires.
+  @IsInt()
+  @Min(1)
+  @Max(86_400)
+  @IsOptional()
+  HOLD_TTL_SECONDS: number = 900;
+
+  // Largest quantity one hold may ask for.
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  @IsOptional()
+  MAX_HOLD_QUANTITY: number = 10;
 }
 
 export function validateEnv(

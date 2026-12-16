@@ -8,6 +8,7 @@ import { REQUEST_ID_HEADER, resolveRequestId } from "./common/request-id";
 import { DatabaseModule } from "./database/database.module";
 import { RedisModule } from "./common/redis/redis.module";
 import { VenuesModule } from "./venues/venues.module";
+import { HoldsModule } from "./holds/holds.module";
 import { HealthModule } from "./health/health.module";
 
 @Module({
@@ -38,6 +39,7 @@ import { HealthModule } from "./health/health.module";
     RedisModule,
     HealthModule,
     VenuesModule,
+    HoldsModule,
   ],
 })
 export class AppModule {}

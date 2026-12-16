@@ -24,3 +24,12 @@ export function parseIsoDate(value: string): number | null {
 export function daysBetween(from: number, to: number): number {
   return Math.round((to - from) / MS_PER_DAY);
 }
+
+// Every date in [from, to) as YYYY-MM-DD, in order. Both arguments are UTC midnight timestamps.
+export function listDates(from: number, to: number): string[] {
+  const dates: string[] = [];
+  for (let time = from; time < to; time += MS_PER_DAY) {
+    dates.push(new Date(time).toISOString().slice(0, 10));
+  }
+  return dates;
+}

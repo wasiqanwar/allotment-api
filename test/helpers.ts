@@ -27,7 +27,7 @@ export async function createTestContext(): Promise<TestContext> {
 
 // Empties every table so each test starts from a known state.
 export async function truncateAll(dataSource: DataSource): Promise<void> {
-  await dataSource.query("TRUNCATE TABLE allotments, units, venues RESTART IDENTITY CASCADE");
+  await dataSource.query("TRUNCATE TABLE reservation_dates, reservations, allotments, units, venues RESTART IDENTITY CASCADE");
 }
 
 export interface Fixture {
