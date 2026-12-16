@@ -13,6 +13,8 @@ export interface TestContext {
 // Tests truncate tables, so TEST_DATABASE_URL should point at a throwaway database.
 export async function createTestContext(): Promise<TestContext> {
   process.env.NODE_ENV = "test";
+  // Tests call the sweeper directly so a background sweep never changes a result.
+  process.env.SWEEPER_INTERVAL_SECONDS = "0";
   if (process.env.TEST_DATABASE_URL) {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
   }

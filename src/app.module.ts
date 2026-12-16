@@ -9,6 +9,7 @@ import { DatabaseModule } from "./database/database.module";
 import { RedisModule } from "./common/redis/redis.module";
 import { VenuesModule } from "./venues/venues.module";
 import { HoldsModule } from "./holds/holds.module";
+import { ExpiryModule } from "./expiry/expiry.module";
 import { HealthModule } from "./health/health.module";
 
 @Module({
@@ -40,6 +41,7 @@ import { HealthModule } from "./health/health.module";
     HealthModule,
     VenuesModule,
     HoldsModule,
+    ExpiryModule,
   ],
 })
 export class AppModule {}

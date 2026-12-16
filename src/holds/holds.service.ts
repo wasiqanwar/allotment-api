@@ -10,6 +10,7 @@ import { daysBetween, listDates, parseIsoDate } from "../common/dates";
 import { Allotment } from "../venues/entities/allotment.entity";
 import { Unit } from "../venues/entities/unit.entity";
 import { CreateHoldDto } from "./dto/create-hold.dto";
+import { HoldKeysService } from "./hold-keys.service";
 import { ReservationDate } from "./entities/reservation-date.entity";
 import { Reservation } from "./entities/reservation.entity";
 
@@ -31,6 +32,7 @@ export class HoldsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
+    private readonly holdKeys: HoldKeysService,
   ) {}
 
   async createHold(dto: CreateHoldDto): Promise<ReservationView> {
@@ -98,6 +100,8 @@ export class HoldsService {
       return created.id;
     });
 
+    // After the commit, so a hold that rolled back never gets a key.
+    await this.holdKeys.set(reservationId, ttlSeconds);
     return this.getReservation(reservationId);
   }
 

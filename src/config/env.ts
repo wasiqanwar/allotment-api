@@ -48,6 +48,13 @@ export class EnvironmentVariables {
   @Max(1000)
   @IsOptional()
   MAX_HOLD_QUANTITY: number = 10;
+
+  // How often the sweeper looks for expired holds. 0 turns the sweeper off.
+  @IsInt()
+  @Min(0)
+  @Max(3600)
+  @IsOptional()
+  SWEEPER_INTERVAL_SECONDS: number = 5;
 }
 
 export function validateEnv(
