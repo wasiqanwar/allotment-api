@@ -14,7 +14,7 @@ import { CreateHoldDto } from "./dto/create-hold.dto";
 import { HoldKeysService } from "./hold-keys.service";
 import { ReservationDate } from "./entities/reservation-date.entity";
 import { Reservation } from "./entities/reservation.entity";
-import { moveHeldToBooked, returnHeldCapacity } from "./reservation-ledger";
+import { moveHeldToBooked, returnBookedCapacity, returnHeldCapacity } from "./reservation-ledger";
 
 export interface ReservationView {
   id: string;
@@ -163,6 +163,31 @@ export class HoldsService {
       return this.getReservation(id);
     }
     throw new ConflictException(`Reservation is ${status}, only a held reservation can be released`);
+  }
+
+  // Cancels a confirmed reservation and gives its booked capacity back. Cancelling a
+  // reservation that is already cancelled is harmless and returns the current state,
+  // like releasing a hold twice. Holds are not cancelled here; they use release.
+  async cancelReservation(id: string): Promise<ReservationView> {
+    const status = await this.dataSource.transaction(async (manager) => {
+      const reservation = await this.lockReservation(manager, id);
+      if (reservation.status === "confirmed") {
+        await returnBookedCapacity(manager, id);
+        await manager.query(
+          "UPDATE reservations SET status = 'cancelled', expires_at = NULL, updated_at = now() WHERE id = $1",
+          [id],
+        );
+        return "cancelled";
+      }
+      return reservation.status;
+    });
+
+    if (status === "cancelled") {
+      return this.getReservation(id);
+    }
+    throw new ConflictException(
+      `Reservation is ${status}, only a confirmed reservation can be cancelled`,
+    );
   }
 
   // Locks the reservation row, or throws 404. `pastDue` uses the database clock.

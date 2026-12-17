@@ -91,6 +91,16 @@ export class IdempotencyService {
     }
   }
 
+  // Deletes every stored key that is past its expires_at and returns how many went.
+  // Called by the sweeper. A key that is still in progress is only removed once it
+  // has expired too, so a slow request is never cut short.
+  async deleteExpired(): Promise<number> {
+    const deleted = await this.dataSource.query<{ id: string }[]>(
+      "DELETE FROM idempotency_keys WHERE expires_at <= now() RETURNING id",
+    );
+    return deleted.length;
+  }
+
   private async replay(scope: string, key: string, hash: string): Promise<IdempotentResult> {
     const [stored] = await this.dataSource.query<StoredKey[]>(
       `SELECT request_hash, status, response_status, response_body

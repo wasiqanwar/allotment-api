@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import { HoldKeysService } from "../holds/hold-keys.service";
 import { returnHeldCapacity } from "../holds/reservation-ledger";
+import { IdempotencyService } from "../idempotency/idempotency.service";
 
 const BATCH_SIZE = 100;
 
@@ -18,6 +19,7 @@ export class ExpiryService implements OnModuleInit, OnModuleDestroy {
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
     private readonly holdKeys: HoldKeysService,
+    private readonly idempotency: IdempotencyService,
   ) {}
 
   onModuleInit(): void {
@@ -48,6 +50,7 @@ export class ExpiryService implements OnModuleInit, OnModuleDestroy {
     }
     this.running = true;
     try {
+      await this.deleteExpiredIdempotencyKeys();
       let total = 0;
       for (;;) {
         const due = await this.findDue();
@@ -65,6 +68,15 @@ export class ExpiryService implements OnModuleInit, OnModuleDestroy {
       }
     } finally {
       this.running = false;
+    }
+  }
+
+  // Removes stored Idempotency-Key responses that are past their expiry. Until now
+  // they were only removed when the same key was used again.
+  private async deleteExpiredIdempotencyKeys(): Promise<void> {
+    const deleted = await this.idempotency.deleteExpired();
+    if (deleted > 0) {
+      this.logger.debug(`Deleted ${deleted} expired idempotency keys`);
     }
   }
 

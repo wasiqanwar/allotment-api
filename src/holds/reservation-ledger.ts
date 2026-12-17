@@ -49,3 +49,19 @@ export async function moveHeldToBooked(
     [reservationId],
   );
 }
+
+// Gives the booked quantity of a cancelled reservation back to its allotment rows.
+// The caller must already hold the reservation row lock.
+export async function returnBookedCapacity(
+  manager: EntityManager,
+  reservationId: string,
+): Promise<void> {
+  await lockReservationAllotments(manager, reservationId);
+  await manager.query(
+    `UPDATE allotments a
+        SET booked = a.booked - rd.quantity, updated_at = now()
+       FROM reservation_dates rd
+      WHERE rd.allotment_id = a.id AND rd.reservation_id = $1`,
+    [reservationId],
+  );
+}
