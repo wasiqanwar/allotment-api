@@ -9,10 +9,12 @@ import { DataSource, EntityManager, In } from "typeorm";
 import { daysBetween, listDates, parseIsoDate } from "../common/dates";
 import { Allotment } from "../venues/entities/allotment.entity";
 import { Unit } from "../venues/entities/unit.entity";
+import { ConfirmHoldDto } from "./dto/confirm-hold.dto";
 import { CreateHoldDto } from "./dto/create-hold.dto";
 import { HoldKeysService } from "./hold-keys.service";
 import { ReservationDate } from "./entities/reservation-date.entity";
 import { Reservation } from "./entities/reservation.entity";
+import { moveHeldToBooked, returnHeldCapacity } from "./reservation-ledger";
 
 export interface ReservationView {
   id: string;
@@ -103,6 +105,93 @@ export class HoldsService {
     // After the commit, so a hold that rolled back never gets a key.
     await this.holdKeys.set(reservationId, ttlSeconds);
     return this.getReservation(reservationId);
+  }
+
+  // Turns a live hold into a confirmed reservation. A hold that is already past
+  // expires_at is expired on the spot, so capacity is not stuck until the next sweep.
+  async confirmHold(id: string, dto: ConfirmHoldDto): Promise<ReservationView> {
+    const outcome = await this.dataSource.transaction(async (manager) => {
+      const reservation = await this.lockReservation(manager, id);
+      if (reservation.status !== "held") {
+        return { kind: "not-held" as const, status: reservation.status };
+      }
+      if (reservation.pastDue) {
+        await returnHeldCapacity(manager, id);
+        await this.closeReservation(manager, id, "expired");
+        return { kind: "expired" as const, status: "expired" };
+      }
+      await moveHeldToBooked(manager, id);
+      await manager.query(
+        `UPDATE reservations
+            SET status = 'confirmed', expires_at = NULL,
+                customer_ref = COALESCE($2, customer_ref), updated_at = now()
+          WHERE id = $1`,
+        [id, dto.customerRef ?? null],
+      );
+      return { kind: "confirmed" as const, status: "confirmed" };
+    });
+
+    if (outcome.kind !== "not-held") {
+      await this.holdKeys.remove(id);
+    }
+    if (outcome.kind === "expired") {
+      throw new ConflictException("The hold expired before it was confirmed. Its capacity was returned.");
+    }
+    if (outcome.kind === "not-held") {
+      throw new ConflictException(
+        `Reservation is ${outcome.status}, only a held reservation can be confirmed`,
+      );
+    }
+    return this.getReservation(id);
+  }
+
+  // Gives a hold's capacity back. Releasing a hold that is already released is
+  // harmless and returns the current state. Confirmed and expired holds cannot be released.
+  async releaseHold(id: string): Promise<ReservationView> {
+    const status = await this.dataSource.transaction(async (manager) => {
+      const reservation = await this.lockReservation(manager, id);
+      if (reservation.status === "held") {
+        await returnHeldCapacity(manager, id);
+        await this.closeReservation(manager, id, "released");
+        return "released";
+      }
+      return reservation.status;
+    });
+
+    if (status === "released") {
+      await this.holdKeys.remove(id);
+      return this.getReservation(id);
+    }
+    throw new ConflictException(`Reservation is ${status}, only a held reservation can be released`);
+  }
+
+  // Locks the reservation row, or throws 404. `pastDue` uses the database clock.
+  private async lockReservation(
+    manager: EntityManager,
+    id: string,
+  ): Promise<{ status: string; pastDue: boolean }> {
+    const [row] = await manager.query<{ status: string; past_due: boolean | null }[]>(
+      `SELECT status, expires_at <= now() AS past_due
+         FROM reservations
+        WHERE id = $1
+          FOR UPDATE`,
+      [id],
+    );
+    if (!row) {
+      throw new NotFoundException(`Reservation ${id} not found`);
+    }
+    return { status: row.status, pastDue: row.past_due === true };
+  }
+
+  private async closeReservation(
+    manager: EntityManager,
+    id: string,
+    status: "released" | "expired",
+  ): Promise<void> {
+    await manager.query(
+      "UPDATE reservations SET status = $2, expires_at = NULL, updated_at = now() WHERE id = $1",
+      [id, status],
+    );
   }
 
   async getReservation(id: string, manager: EntityManager = this.dataSource.manager): Promise<ReservationView> {

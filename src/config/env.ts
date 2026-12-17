@@ -55,6 +55,13 @@ export class EnvironmentVariables {
   @Max(3600)
   @IsOptional()
   SWEEPER_INTERVAL_SECONDS: number = 5;
+
+  // How long a stored Idempotency-Key response can be replayed.
+  @IsInt()
+  @Min(1)
+  @Max(720)
+  @IsOptional()
+  IDEMPOTENCY_TTL_HOURS: number = 24;
 }
 
 export function validateEnv(
