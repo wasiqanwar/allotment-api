@@ -15,6 +15,8 @@ export async function createTestContext(): Promise<TestContext> {
   process.env.NODE_ENV = "test";
   // Tests call the sweeper directly so a background sweep never changes a result.
   process.env.SWEEPER_INTERVAL_SECONDS = "0";
+  // Tests call the Redis expiry listener handler directly, so no subscription runs.
+  process.env.REDIS_EXPIRY_LISTENER_ENABLED = "false";
   if (process.env.TEST_DATABASE_URL) {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
   }

@@ -56,9 +56,8 @@ export class ExpiryService implements OnModuleInit, OnModuleDestroy {
         const due = await this.findDue();
         let expired = 0;
         for (const id of due) {
-          if (await this.expireOne(id)) {
+          if (await this.expireHold(id)) {
             expired += 1;
-            await this.holdKeys.remove(id);
           }
         }
         total += expired;
@@ -90,6 +89,17 @@ export class ExpiryService implements OnModuleInit, OnModuleDestroy {
       [BATCH_SIZE],
     );
     return rows.map((row) => row.id);
+  }
+
+  // Expires one hold if it is still held and past its expires_at, and returns
+  // whether it did. Shared by the sweeper and the Redis expiry listener, so both
+  // paths apply exactly the same rules. Safe to call twice or at the same time.
+  async expireHold(reservationId: string): Promise<boolean> {
+    const expired = await this.expireOne(reservationId);
+    if (expired) {
+      await this.holdKeys.remove(reservationId);
+    }
+    return expired;
   }
 
   // One transaction per hold, so a failure on one hold never blocks the others and

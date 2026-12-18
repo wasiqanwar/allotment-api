@@ -56,6 +56,11 @@ export class EnvironmentVariables {
   @IsOptional()
   SWEEPER_INTERVAL_SECONDS: number = 5;
 
+  // Whether the app listens for Redis hold:* expiry events. The sweeper works either way.
+  @IsIn(["true", "false"])
+  @IsOptional()
+  REDIS_EXPIRY_LISTENER_ENABLED: string = "true";
+
   // How long a stored Idempotency-Key response can be replayed.
   @IsInt()
   @Min(1)
