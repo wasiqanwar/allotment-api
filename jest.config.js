@@ -4,6 +4,7 @@ module.exports = {
   rootDir: ".",
   roots: ["<rootDir>/src", "<rootDir>/test"],
   testRegex: ".*\\.spec\\.ts$",
+  setupFiles: ["<rootDir>/test/setup-env.ts"],
   transform: {
     "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.json" }],
   },
